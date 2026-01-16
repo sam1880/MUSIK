@@ -4,51 +4,59 @@ import { Sound } from '@/types';
 
 interface DrumPadProps {
   id: number;
-  sound: Sound;
   isActive: boolean;
   assignedSound: Sound | null;
   onClick: () => void;
 }
 
-export default function DrumPad({ id, sound, isActive, assignedSound, onClick }: DrumPadProps) {
+export default function DrumPad({ id, isActive, assignedSound, onClick }: DrumPadProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `character-${id}`,
   });
-
-  const getLabel = () => {
-    if (assignedSound) return assignedSound.name.toUpperCase();
-    return sound.name.toUpperCase();
-  };
 
   return (
     <motion.div
       ref={setNodeRef}
       onClick={onClick}
-      className={`
-        drum-pad ${sound.category} ${isActive ? 'active' : 'inactive'}
-        ${isOver ? 'drag-over' : ''}
-      `}
+      style={{
+        height: '44px',
+        borderRadius: '6px',
+        border: isActive && assignedSound
+          ? `2px solid ${assignedSound.color}`
+          : isOver
+          ? '2px solid #51CF66'
+          : '2px solid #555',
+        background: isActive && assignedSound
+          ? `linear-gradient(135deg, ${assignedSound.color} 0%, ${assignedSound.color}dd 100%)`
+          : 'linear-gradient(135deg, #3A3A3A 0%, #222 100%)',
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '20px',
+        color: isActive && assignedSound ? 'white' : '#888',
+        transition: 'all 0.1s ease',
+        boxShadow: isActive && assignedSound
+          ? `0 0 12px ${assignedSound.color}80, 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 4px rgba(0, 0, 0, 0.3)`
+          : 'inset 0 1px 2px rgba(255, 255, 255, 0.1), inset 0 -1px 2px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3)',
+        transform: isActive && assignedSound ? 'translateY(-2px)' : 'translateY(0)',
+      }}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
-      animate={{
-        y: isActive ? -4 : 0,
-        boxShadow: isActive
-          ? [
-              '0 0 20px var(--pad-glow)',
-              '0 0 40px var(--pad-glow)',
-              '0 0 20px var(--pad-glow)',
-            ]
-          : 'none',
+      onMouseEnter={(e) => {
+        if (!isActive || !assignedSound) {
+          e.currentTarget.style.transform = 'translateY(-1px)';
+          e.currentTarget.style.borderColor = '#777';
+        }
       }}
-      transition={{
-        y: { duration: 0.2 },
-        boxShadow: { repeat: Infinity, duration: 0.5 },
+      onMouseLeave={(e) => {
+        if (!isActive || !assignedSound) {
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.borderColor = '#555';
+        }
       }}
     >
-      <div className="drum-pad-content">
-        <span className="drum-pad-icon">{sound.icon}</span>
-        <span className="drum-pad-label">{getLabel()}</span>
-      </div>
+      {assignedSound ? assignedSound.icon : '○'}
     </motion.div>
   );
 }

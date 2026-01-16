@@ -1,7 +1,10 @@
 import { useAudioContext } from '@/contexts/AudioContext';
 import { Play, Pause, Square } from 'lucide-react';
-import { SOUNDS } from '@/data/sounds';
 import { useState, useEffect } from 'react';
+import { DndContext, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { SOUNDS } from '@/data/sounds';
+import SoundLibrary from './SoundLibrary';
+import DrumPads from './DrumPads';
 
 // Knob component
 function Knob({ label, rotation }: { label: string; rotation: number }) {
@@ -172,47 +175,38 @@ function PianoKeys() {
 }
 
 export default function KeyboardConsole() {
-  const { state, playSound, removeSound, togglePlayPause, stop, clearAll } = useAudioContext();
-  const [activePads, setActivePads] = useState<Set<number>>(new Set());
+  const { state, togglePlayPause, stop, clearAll, playSound } = useAudioContext();
 
-  // Sync activePads with state
-  useEffect(() => {
-    const activeSet = new Set<number>();
-    state.characters.forEach((char, index) => {
-      if (char.isActive) {
-        activeSet.add(index + 1);
-      }
-    });
-    setActivePads(activeSet);
-  }, [state.characters]);
+  const handleDragStart = (_event: DragStartEvent) => {
+    // Drag start handled
+  };
 
-  const pads = SOUNDS.map((sound, index) => ({
-    id: index + 1,
-    label: sound.name.toUpperCase(),
-    icon: sound.icon,
-    color: sound.color,
-    category: sound.category,
-    sound,
-    characterId: index + 1,
-  }));
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
 
-  const togglePad = async (pad: typeof pads[0]) => {
-    if (activePads.has(pad.id)) {
-      await removeSound(pad.characterId);
-    } else {
-      await playSound(pad.characterId, pad.sound);
+    if (!over) return;
+
+    const sound = SOUNDS.find((s) => s.id === active.id);
+    const characterId = parseInt(over.id.toString().replace('character-', ''));
+
+    if (sound && characterId) {
+      await playSound(characterId, sound);
     }
   };
 
   return (
-    <div style={{
-      position: 'relative',
-      width: '550px',
-      maxWidth: '90%',
-      marginBottom: '40px',
-      marginTop: 'auto',
-      zIndex: 10,
-    }}>
+    <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <div style={{
+        position: 'relative',
+        width: '550px',
+        maxWidth: '90%',
+        marginBottom: '40px',
+        marginTop: 'auto',
+        zIndex: 10,
+      }}>
+        {/* Sound Library Side Menu */}
+        <SoundLibrary />
+
       {/* Shadow layer */}
       <div style={{
         position: 'absolute',
@@ -384,64 +378,12 @@ export default function KeyboardConsole() {
         </div>
 
         {/* Drum pads section */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(5, 1fr)',
-          gap: '6px',
-          marginBottom: '14px',
-        }}>
-          {pads.map((pad) => {
-            const isActive = activePads.has(pad.id);
-            return (
-              <button
-                key={pad.id}
-                onClick={() => togglePad(pad)}
-                style={{
-                  height: '44px',
-                  borderRadius: '6px',
-                  border: isActive ? `2px solid ${pad.color}` : '2px solid #555',
-                  background: isActive
-                    ? `linear-gradient(135deg, ${pad.color} 0%, ${pad.color}dd 100%)`
-                    : 'linear-gradient(135deg, #3A3A3A 0%, #222 100%)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '2px',
-                  fontSize: '8px',
-                  fontWeight: '700',
-                  color: isActive ? 'white' : '#888',
-                  textShadow: isActive ? '0 1px 3px rgba(0, 0, 0, 0.6)' : 'none',
-                  transition: 'all 0.1s ease',
-                  boxShadow: isActive
-                    ? `0 0 12px ${pad.color}80, 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 4px rgba(0, 0, 0, 0.3)`
-                    : 'inset 0 1px 2px rgba(255, 255, 255, 0.1), inset 0 -1px 2px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3)',
-                  transform: isActive ? 'translateY(-2px)' : 'translateY(0)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.transform = 'translateY(-1px)';
-                    e.currentTarget.style.borderColor = '#777';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.borderColor = '#555';
-                  }
-                }}
-              >
-                <span style={{ fontSize: '14px' }}>{pad.icon}</span>
-                <span>{pad.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <DrumPads />
 
         {/* Piano keys section */}
         <PianoKeys />
       </div>
     </div>
+    </DndContext>
   );
 }
