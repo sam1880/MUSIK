@@ -4,6 +4,7 @@ import { AudioState, AudioAction, AudioContextValue, Sound } from '@/types';
 import { useAudioManager } from '@/hooks/useAudioManager';
 import { initializeTransport, startTransport, pauseTransport, stopTransport } from '@/utils/transport';
 import { startQuantized, stopQuantized } from '@/utils/audioUtils';
+import { setEQ, resetEQ, initializeMasterEQ } from '@/utils/eq';
 
 const initialState: AudioState = {
   isPlaying: false,
@@ -22,6 +23,12 @@ const initialState: AudioState = {
   error: null,
   audioContextStarted: false,
   usingGeneratedSounds: false,
+  eq: {
+    low: 0,
+    mid: 0,
+    high: 0,
+  },
+  masterVolume: 0, // 0 dB (unity gain)
 };
 
 function audioReducer(state: AudioState, action: AudioAction): AudioState {
@@ -119,6 +126,19 @@ function audioReducer(state: AudioState, action: AudioAction): AudioState {
     case 'SET_USING_GENERATED_SOUNDS':
       return { ...state, usingGeneratedSounds: action.payload };
     
+    case 'SET_EQ': {
+      const { low, mid, high } = action.payload;
+      setEQ(low, mid, high);
+      return { ...state, eq: { low, mid, high } };
+    }
+    
+    case 'RESET_EQ':
+      resetEQ();
+      return { ...state, eq: { low: 0, mid: 0, high: 0 } };
+    
+    case 'SET_MASTER_VOLUME':
+      return { ...state, masterVolume: action.payload };
+    
     default:
       return state;
   }
@@ -131,9 +151,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const { playSound } = useAudioManager(dispatch);
   const beatScheduleIdRef = useRef<number | null>(null);
 
-  // Initialize Transport and start it immediately
+  // Initialize Transport and EQ, start transport immediately
   useEffect(() => {
     initializeTransport(state.bpm);
+    initializeMasterEQ(); // Initialize master EQ
 
     // CRITICAL: Start transport immediately so quantization always works
     // Transport runs continuously, even when "paused"

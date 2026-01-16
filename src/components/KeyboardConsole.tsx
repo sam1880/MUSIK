@@ -5,58 +5,9 @@ import { DndContext, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { SOUNDS } from '@/data/sounds';
 import SoundLibrary from './SoundLibrary';
 import DrumPads from './DrumPads';
+import EQSlider from './EQSlider';
+import VolumeFader from './VolumeFader';
 
-// Knob component
-function Knob({ label, rotation }: { label: string; rotation: number }) {
-  return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: '4px',
-    }}>
-      <div style={{
-        width: '42px',
-        height: '42px',
-        borderRadius: '50%',
-        background: 'linear-gradient(135deg, #3A3A3A 0%, #1A1A1A 100%)',
-        border: '2px solid #555',
-        boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.3)',
-        position: 'relative',
-        cursor: 'pointer',
-      }}>
-        <div style={{
-          position: 'absolute',
-          top: '5px',
-          left: '50%',
-          transform: `translateX(-50%) rotate(${rotation}deg)`,
-          width: '2px',
-          height: '10px',
-          background: 'white',
-          borderRadius: '1px',
-          boxShadow: '0 0 4px rgba(255, 255, 255, 0.8)',
-        }} />
-        <div style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: '16px',
-          height: '16px',
-          borderRadius: '50%',
-          background: 'linear-gradient(135deg, #2A2A2A 0%, #1A1A1A 100%)',
-          border: '1px solid #444',
-        }} />
-      </div>
-      <span style={{
-        fontSize: '8px',
-        color: '#333',
-        fontWeight: '700',
-        textTransform: 'uppercase',
-      }}>{label}</span>
-    </div>
-  );
-}
 
 // Waveform bar component
 function WaveformBar({ isPlaying }: { isPlaying: boolean }) {
@@ -265,11 +216,11 @@ export default function KeyboardConsole() {
               ))}
             </div>
 
-            {/* Volume Knob */}
-            <Knob label="VOL" rotation={0} />
+            {/* Volume Fader */}
+            <VolumeFader label="VOL" />
 
-            {/* EQ Knob */}
-            <Knob label="EQ" rotation={45} />
+            {/* EQ Slider */}
+            <EQSlider label="EQ" />
 
             {/* Transport controls */}
             <div style={{

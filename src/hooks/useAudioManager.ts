@@ -4,6 +4,7 @@ import { SOUNDS } from '@/data/sounds';
 import { Sound, AudioAction } from '@/types';
 import { AudioError } from '@/utils/errorHandling';
 import { generateTestSound } from '@/utils/soundGenerator';
+import { initializeMasterEQ } from '@/utils/eq';
 
 export function useAudioManager(dispatch: React.Dispatch<AudioAction>) {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -18,6 +19,9 @@ export function useAudioManager(dispatch: React.Dispatch<AudioAction>) {
         let loadedCount = 0;
         let hasErrors = false;
 
+        // Initialize master EQ
+        const masterEQ = initializeMasterEQ();
+
         const loadPromises = SOUNDS.map(async (sound) => {
           try {
             const player = new Tone.Player({
@@ -27,7 +31,7 @@ export function useAudioManager(dispatch: React.Dispatch<AudioAction>) {
               loopEnd: 10, // 10 seconds (30 beats at 180 BPM)
               fadeIn: 0.02, // 20ms fade to avoid clicks
               fadeOut: 0.02, // 20ms fade to avoid clicks
-            }).toDestination();
+            }).connect(masterEQ); // Route through EQ instead of directly to destination
 
             await player.load(sound.file);
             player.volume.value = -8; // Reduce volume to prevent clipping when multiple sounds play
@@ -77,9 +81,15 @@ export function useAudioManager(dispatch: React.Dispatch<AudioAction>) {
   }, [dispatch]);
 
   const createPlayer = useCallback(async (sound: Sound): Promise<Tone.Player> => {
+    // Initialize master EQ
+    const masterEQ = initializeMasterEQ();
+
     // If using generated sounds or file doesn't exist, generate one
     if (useGeneratedSounds.current || !playersRef.current[sound.id]) {
       const generatedPlayer = await generateTestSound(sound);
+      // Disconnect from destination and route through EQ
+      generatedPlayer.disconnect();
+      generatedPlayer.connect(masterEQ);
       // Generated players already have proper loop settings (2 seconds = 1 measure at 120 BPM)
       // loopEnd is set to duration (2 seconds) in soundGenerator.ts
       return generatedPlayer;
@@ -93,7 +103,7 @@ export function useAudioManager(dispatch: React.Dispatch<AudioAction>) {
       loopEnd: 10, // 10 seconds (30 beats at 180 BPM)
       fadeIn: 0.02, // 20ms fade to avoid clicks
       fadeOut: 0.02, // 20ms fade to avoid clicks
-    }).toDestination();
+    }).connect(masterEQ); // Route through EQ instead of directly to destination
 
     try {
       await player.load(sound.file);

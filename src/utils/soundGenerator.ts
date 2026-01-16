@@ -1,5 +1,6 @@
 import * as Tone from 'tone';
 import { Sound } from '@/types';
+import { initializeMasterEQ } from './eq';
 
 /**
  * Generates a 2-second audio buffer for testing
@@ -48,8 +49,9 @@ export async function generateTestSound(sound: Sound): Promise<Tone.Player> {
       generateDefault(data, bufferLength, sampleRate);
   }
 
-  // Create player from buffer
-  const player = new Tone.Player(buffer).toDestination();
+  // Create player from buffer and route through EQ
+  const masterEQ = initializeMasterEQ();
+  const player = new Tone.Player(buffer).connect(masterEQ);
   player.loop = true;
   player.loopStart = 0;
   player.loopEnd = duration;

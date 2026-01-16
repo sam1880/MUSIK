@@ -30,6 +30,12 @@ export interface AudioState {
   error: string | null;
   audioContextStarted: boolean;
   usingGeneratedSounds: boolean;
+  eq: {
+    low: number;   // Bass: -20 to +20 dB
+    mid: number;   // Mid: -20 to +20 dB
+    high: number;  // Treble: -20 to +20 dB
+  };
+  masterVolume: number; // Master volume in dB (-60 to +12)
 }
 
 export type AudioAction =
@@ -46,7 +52,10 @@ export type AudioAction =
   | { type: 'SET_SOUNDS_LOADED'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'SET_AUDIO_CONTEXT_STARTED'; payload: boolean }
-  | { type: 'SET_USING_GENERATED_SOUNDS'; payload: boolean };
+  | { type: 'SET_USING_GENERATED_SOUNDS'; payload: boolean }
+  | { type: 'SET_EQ'; payload: { low: number; mid: number; high: number } }
+  | { type: 'RESET_EQ' }
+  | { type: 'SET_MASTER_VOLUME'; payload: number };
 
 export interface AudioContextValue {
   state: AudioState;
